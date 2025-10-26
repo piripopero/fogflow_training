@@ -1,0 +1,10 @@
+{
+    "entities": [
+        {
+            "type": "PredictionRequest",
+            "isPattern": false,
+            "id": "PredictionRequest.HVACPredictionRequest.01"
+        }
+    ],
+    "reference": "http://jsv.inf.um.es:5000"
+}

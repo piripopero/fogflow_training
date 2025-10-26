@@ -1,0 +1,8 @@
+[{
+	"command": "CONNECT_BROKER",
+	"brokerURL": "http://localhost/ngsi10"
+}, {
+	"command": "SET_OUTPUTS",
+	"id": "Stream.PredictionResult.01",
+	"type": "PredictionResult"
+}]

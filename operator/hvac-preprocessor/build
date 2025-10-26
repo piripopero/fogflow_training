@@ -1,0 +1,2 @@
+npm install  
+docker build -t "juansanchez7456/hvac-preprocessor"  .

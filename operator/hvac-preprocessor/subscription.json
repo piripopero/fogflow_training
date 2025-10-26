@@ -1,0 +1,25 @@
+{
+    "entities": [
+        {
+            "type": "HVACDevice",
+            "isPattern": false,
+            "id": "HVACDevice.Pleiades.01"
+        },
+        {
+            "type": "HVACDevice",
+            "isPattern": false,
+            "id": "HVACDevice.Pleiades.02"
+        },
+        {
+            "type": "HVACDevice",
+            "isPattern": false,
+            "id": "HVACDevice.Pleiades.03"
+        },
+        {
+            "type": "WeatherStation",
+            "isPattern": false,
+            "id": "WeatherStation.Pleiades.01"
+        }
+    ],
+    "reference": "http://jsv.inf.um.es:9000"
+}
