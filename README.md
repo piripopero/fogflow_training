@@ -4,7 +4,7 @@ This repository contains a FogFlow tutorial that demonstrates how to build a rea
 
 ## Overview
 
-This tutorial provides a hands-on example of FogFlow's capabilities through a practical use case: predicting energy consumption of HVAC (Heating, Ventilation, and Air Conditioning) devices in smart buildings. The system processes real-time data from HVAC devices and weather stations to generate energy consumption predictions using machine learning models.
+This tutorial provides a hands-on example of FogFlow's capabilities through a practical use case: predicting energy consumption of HVAC (Heating, Ventilation, and Air Conditioning) devices in smart buildings. The system processes real-time data from HVAC devices and weather stations to generate energy consumption predictions for the next hour using machine learning models.
 
 ![FogFlow Training Service Diagram](img/fogflow_training_service_diagram.png)
 
@@ -29,7 +29,7 @@ The cloud FogFlow node includes the following services:
 - **Topology Master**: Manages service topology and orchestration
 - **Cloud Broker**: NGSI broker for cloud context management
 - **Cloud Worker**: Executes operators in cloud environment
-- **RabbitMQ**: Message broker for inter-service communication
+- **RabbitMQ**: Message broker for inter-service communication, also for orchestrating cloud and edge workers.
 - **Nginx**: Reverse proxy for web services
 
 The configuration for the cloud deployment is included in the `config.json` file. You need to edit this file according to your configuration:
@@ -99,7 +99,7 @@ Key configuration parameters:
 
 **Important**
 
-Please DO NOT use "127.0.0.1" as the IP address of my_hostip, because they will be used by a running task inside a docker container.
+Please DO NOT use "127.0.0.1" as the IP address of my_hostip, because they will be used by a running task inside a docker container. You should use an  IP address accessible from edge workers and external consumers or providers.
 
 
 To launch the cloud deployment, navigate to the `deployment/cloud` directory and run:
@@ -111,7 +111,7 @@ docker compose up -d
 To check if all services are running properly, use:
 
 ```bash
-docker compose ps
+docker compose ps 
 ```
 
 To stop the cloud deployment:
@@ -122,9 +122,9 @@ docker compose down
 
 ### Edge Deployment
 
-The edge deployment implements only a **Worker** and **Broker**, which extends FogFlow's computing capabilities to edge scenarios. This lightweight deployment is designed for edge computing environments where resources are limited but processing power is needed close to data sources.
+The edge deployment implements only a **Worker** and **Broker**, which extends FogFlow's computing capabilities to edge scenarios. This lightweight deployment is designed for edge computing environments where resources are limited but processing power is needed close to data sources. You can also deploy a edge node containg only a worker.
 
-The edge node can process data locally and communicate with the cloud infrastructure when needed, making it ideal for scenarios requiring low latency and reduced bandwidth usage.
+The edge node can process data in the edge broker and communicate with the cloud infrastructure when needed, making it ideal for scenarios requiring low latency and reduced bandwidth usage.
 
 **Note**: Edge deployment is optional for this tutorial, but it's important to understand how to deploy it for real-world scenarios where edge computing capabilities are required.
 
@@ -194,7 +194,7 @@ docker compose down
 
 ## 2. Navigating the FogFlow Dashboard
 
-Once your FogFlow cloud deployment is running, you can access the FogFlow dashboard through your web browser. The dashboard provides a comprehensive interface for managing operators, monitoring system status, and configuring data processing workflows.
+Once your FogFlow cloud deployment is running, you can access the FogFlow dashboard through your web browser. The dashboard provides a comprehensive interface for managing operators, service toplogies, monitoring system status, and configuring data processing workflows.
 
 ### Accessing the Dashboard
 
@@ -203,13 +203,14 @@ Navigate to your FogFlow cloud node's IP address in your web browser:
 ```
 http://localhost:80
 ```
+>
 
-> **Note**: In this case we use `localhost` because we are setting up this test scenario on our local PC. In production environments, the dashboard is provided by the FogFlow cloud node and you would need to use the corresponding cloud node's IP address.
+> **Note**: In this case we use `localhost` because we are setting up this test scenario on our local PC. In production environments, the dashboard is provided by the FogFlow cloud node and you would need to use the corresponding cloud node's IP address and the port of your nginx configuration.
 
 The dashboard will display the main FogFlow interface with several key sections:
 
-- **Dashboard Overview**: System status and monitoring information
-- **Operators**: Management interface for creating and configuring operators
+- **System Management**: System status and monitoring information
+- **Operator Registry**: Management interface for creating and configuring operators
 - **Brokers**: NGSI broker status and configuration
 - **Workers**: Edge worker status and capacity information
 - **Service Topology**: Visual representation of your data processing workflows
@@ -283,14 +284,14 @@ When you first click on this panel, the system automatically registers predefine
 
 In this tutorial, we will focus on creating two specific operators for our IoT energy prediction use case:
 
-1. **hvac-preprocessor**: Processes and aggregates HVAC device data
-2. **hvac-energy-predictor**: Applies machine learning models for energy consumption prediction
+1. **hvac-preprocessor**: Processes and aggregates HVAC device data to prepare the prediction request to estimate de actual energy consumption of all HVACs activated
+2. **hvac-energy-predictor**: Applies machine learning models for energy consumption prediction based on the prediction request
 
 #### Adding New Operators
 
 At the top of the operators panel, you'll find the **Register** button, which allows you to add new operators to the system. This is where we'll register our custom HVAC operators for the tutorial.
 
-Later in this tutorial, we will explain in detail how to add operators, specifically the custom operators created for this use case: hvac-preprocessor and hvac-energy-predictor.
+Later in this tutorial, we will explain in detail how to add operators, specifically the custom operators created for this use case: **hvac-preprocessor** and **hvac-energy-predictor**.
 
 ### Step 3: Service Topology Panel
 
@@ -321,6 +322,9 @@ In addition to service topologies, you can also view service intents. In the lef
 Service intents define the desired state of your service topology and are used to deploy and manage your data processing workflows.
 
 #### Creating Service Intents
+#### What is a Service Intent?
+
+A Service Intent defines how to trigger an existing service topology
 
 You can create new service intents with specific parameters:
 
@@ -422,6 +426,7 @@ Both operators have been created successfully and can be seen at the end of the 
 Now that both operators are registered, we need to create a service topology that defines how these operators are connected and how data flows between them for our HVAC energy prediction use case.
 ![Final Topology](img/fogflow_training_arquitecture.png)
 
+
 In FogFlow a service topology is defined as a graph of several operators. Each operator in the service topology is annotated with its inputs and outputs, which indicate their dependency to the other tasks in the same topology. Different from fog functions, a service topology is triggered on demand by a customized "intent" object.
 
 The topology to create is shown in the following diagram:
@@ -520,7 +525,7 @@ The intent object is sent using the fogflow dashboard with the following propert
 - **Topology**: Specifies which topology the intent object is meant for.
 - **Priority**: Defines the priority level of all tasks in your topology, which will be utilized by edge nodes to decide how resources should be assigned to the tasks.
 - **Resource Usage**: Defines how a topology can use resources on edge nodes. Sharing in an exclusive way means the topology will not share the resources with any task from other topologies. The other way is inclusive one.
-- **Objective**: Of maximum throughput, minimum latency and minimum cost can be set for task assignment at workers. However, this feature is not fully supported yet, so it can be set as "None" for now.
+- **Objective**: Of maximum throughput, minimum latency and minimum cost can be set for task assignment at workers.
 - **Geoscope**: Is a defined geographical area where input streams should be selected. Global as well as custom geoscopes can be set.
 
 ![Create Service Intent](img/step_by_step/intent_create.png)
